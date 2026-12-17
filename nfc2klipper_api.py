@@ -120,12 +120,13 @@ def index() -> Union[str, Tuple[str, int]]:
     nfc_id: Optional[str] = (
         state_response.get("nfc_id") if state_response.get("status") == "ok" else None
     )
+    nfc_uid: Optional[str] = state_response.get("nfc_uid")
     spool_id: Optional[int] = (
         state_response.get("spool_id") if state_response.get("status") == "ok" else None
     )
 
     return render_template(
-        "index.html", spools=spools, nfc_id=nfc_id, spool_id=spool_id
+        "index.html", spools=spools, nfc_id=nfc_id, nfc_uid=nfc_uid, spool_id=spool_id
     )
 
 

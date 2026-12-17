@@ -177,6 +177,27 @@ class MockSpoolmanClient:
         logger.info("MockSpoolmanClient: No spool found for nfc_id")
         return None
 
+    def has_tag_support(self) -> bool:
+        """The mock acts like a Spoolman without built-in tag support"""
+        return False
+
+    def report_tag_scan(  # pylint: disable=useless-return
+        self, identifier: str
+    ) -> Optional[Dict[str, Any]]:
+        """Report a tag scan (not supported by the mock)"""
+        logger.info("MockSpoolmanClient: report_tag_scan called with %s", identifier)
+        return None
+
+    def find_spool(self, identifier: str) -> Optional[Dict[str, Any]]:
+        """Find the spool for the tag"""
+        return self.get_spool_from_nfc_id(identifier)
+
+    def store_tag_for_spool(
+        self, spool_id: int, identifier: str, _tag_format: Optional[str] = None
+    ) -> bool:
+        """Connect the tag to the spool"""
+        return self.set_nfc_id_for_spool(spool_id, identifier)
+
     def clear_nfc_id_for_spool(self, spool_id: int) -> None:
         """Clear the nfc_id field for the given spool"""
         logger.info(
@@ -279,12 +300,18 @@ class MockSpoolmanClient:
     def create_spool(
         self,
         data: Dict[str, Any],
+        identifier: Optional[str] = None,
+        _tag_format: Optional[str] = None,
     ) -> Optional[int]:
         """Create a new spool"""
         logger.info(
             "MockSpoolmanClient: create_spool called with data=%s",
             data,
         )
+        if identifier:
+            data.setdefault("extra", {})
+            data["extra"]["nfc_id"] = f'"{identifier.lower()}"'
+
         # Create and add a new spool
         new_id = len(self.spools) + 1
         filament_id = data.get("filament_id")

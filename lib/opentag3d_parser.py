@@ -473,9 +473,9 @@ class OpenTag3DParser:
                 logger.error("Failed to create filament")
                 return None, None
 
-        # Create spool with nfc_id
+        # Create spool connected to the tag
         logger.info(
-            "Creating new spool for filament %s with nfc_id %s", filament_id, identifier
+            "Creating new spool for filament %s with tag %s", filament_id, identifier
         )
 
         # Build base spool data
@@ -488,11 +488,6 @@ class OpenTag3DParser:
             tag_data, self.spool_field_mapping, spool_data
         )
 
-        # Add nfc_id to extra field
-        if "extra" not in spool_data:
-            spool_data["extra"] = {}
-        spool_data["extra"]["nfc_id"] = f'"{identifier.lower()}"'
-
         if "remaining_weight" not in spool_data:
             if "measured_weight" in tag_data:
                 spool_data["remaining_weight"] = tag_data["measured_weight"]
@@ -501,7 +496,9 @@ class OpenTag3DParser:
             if "target_weight" in tag_data:
                 spool_data["initial_weight"] = tag_data["target_weight"]
 
-        spool_id = self.spoolman_client.create_spool(spool_data)
+        spool_id = self.spoolman_client.create_spool(
+            spool_data, identifier, "opentag3d"
+        )
 
         if spool_id is None:
             logger.error("Failed to create spool")

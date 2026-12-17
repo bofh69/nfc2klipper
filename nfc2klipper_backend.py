@@ -16,7 +16,9 @@
 import argparse
 import logging
 import os
+import re
 import signal
+import socket
 import sys
 import threading
 from typing import Any, Dict, List, Optional, Union
@@ -29,7 +31,7 @@ from lib.nfc_interface import NfcInterface
 from lib.nfc_parsers import NdefTextParser, TagIdentifierParser
 from lib.opentag3d_parser import OpenTag3DParser
 from lib.openprinttag_parser import OpenPrintTagParser
-from lib.spoolman_client import SpoolmanClient
+from lib.spoolman_client import SpoolmanClient, normalize_uid
 
 Nfc2KlipperConfig.configure_logging()
 logger: logging.Logger = logging.getLogger(__name__)
@@ -102,7 +104,18 @@ if USE_MOCK_OBJECTS:
     )
     nfc_handler: NfcInterface = MockNfcHandler(args["nfc"]["nfc-device"])
 else:
-    spoolman = SpoolmanClient(args["spoolman"]["spoolman-url"])
+    spoolman_args: Dict[str, Any] = args["spoolman"]
+    default_reader_id: str = re.sub(
+        r"[^A-Za-z0-9._:-]", "-", "nfc2klipper-" + socket.gethostname()
+    )[:64]
+    spoolman = SpoolmanClient(
+        spoolman_args["spoolman-url"],
+        find_spool_by=spoolman_args.get("find-spool-by", "auto"),
+        store_tag_in=spoolman_args.get("store-tag-in", "auto"),
+        report_scans=spoolman_args.get("report-scans", True),
+        reader_id=spoolman_args.get("reader-id", default_reader_id),
+        reader_name=spoolman_args.get("reader-name", "nfc2klipper"),
+    )
     moonraker = MoonrakerWebClient(
         args["moonraker"]["moonraker-url"],
         setting_gcode_template,
@@ -235,6 +248,7 @@ def on_nfc_tag_present(ndef_data: Any, identifier: str) -> None:
     if identifier:
         global last_nfc_id  # pylint: disable=W0603
         last_nfc_id = identifier
+        spoolman.report_tag_scan(identifier)
 
     # Try each parser in order until one returns valid spool and filament data
     spool: Optional[str] = None
@@ -289,8 +303,11 @@ def handle_set_nfc_id(spool: int) -> Dict[str, Any]:
     if last_nfc_id is None:
         return {"status": "error", "message": "No nfc_id to write"}
 
-    if spoolman.set_nfc_id_for_spool(spool, last_nfc_id):
-        return {"status": "ok"}
+    try:
+        if spoolman.store_tag_for_spool(spool, last_nfc_id):
+            return {"status": "ok"}
+    except Exception as ex:  # pylint: disable=W0718
+        logger.error("Failed to store the tag in Spoolman: %s", ex)
 
     return {"status": "error", "message": "Failed to send nfc_id to Spoolman"}
 
@@ -308,6 +325,7 @@ def handle_get_state() -> Dict[str, Any]:
     return {
         "status": "ok",
         "nfc_id": last_nfc_id,
+        "nfc_uid": normalize_uid(last_nfc_id),
         "spool_id": last_spool_id,
     }
 

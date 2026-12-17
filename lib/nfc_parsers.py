@@ -106,7 +106,7 @@ class TagIdentifierParser:
         """Initialize with a Spoolman client instance
 
         Args:
-            spoolman_client: Client object with get_spool_from_nfc_id method
+            spoolman_client: Client object with find_spool method
         """
         self.spoolman_client = spoolman_client
 
@@ -115,8 +115,8 @@ class TagIdentifierParser:
     ) -> Tuple[Optional[str], Optional[str]]:
         """Query Spoolman for spool/filament data using tag identifier"""
         logger.debug("Fetching data from spoolman from tags' id: %s", identifier)
-        spool_data: Optional[Dict[str, Any]] = (
-            self.spoolman_client.get_spool_from_nfc_id(identifier)
+        spool_data: Optional[Dict[str, Any]] = self.spoolman_client.find_spool(
+            identifier
         )
         if spool_data:
             spool_id = spool_data.get("id")

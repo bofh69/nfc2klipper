@@ -86,11 +86,26 @@ nfc2klipper can use RFID/NFC tags containing its own format, but
 it can also use tags in other formats, like tags for
 Filaman, OpenTag3D, OpenPrintTag and probably many others.
 
-For it to be able to use other tag formats, the spool needs to have
+For it to be able to use other tag formats, the tag's id has to be
+connected to the spool in Spoolman.
+
+Spoolman 0.27.0 and later has
+[built-in tag support](https://github.com/Donkie/Spoolman/wiki/Tag-scanners)
+and nfc2klipper uses it automatically. nfc2klipper reports the scanned
+tags to Spoolman, so tags can also be linked to spools from Spoolman's
+web page by choosing nfc2klipper's reader there.
+
+With older Spoolman versions, the spool needs to have
 an extra `nfc_id` field.
 Add it in Spoolman under settings -> extra fields -> spool.
 Set the "key" to `nfc_id`, the "type" should be `text` and the "name"
 can be anything you want.
+
+When upgrading Spoolman, spools found via their `nfc_id` field get
+the tag linked with Spoolman's tag support the next time the tag is read,
+unless the tag is already linked to something else in Spoolman.
+The `find-spool-by`, `store-tag-in` and `report-scans` settings in the
+`[spoolman]` section of `nfc2klipper.cfg` control this.
 
 
 ## Preparing an NFC reader
