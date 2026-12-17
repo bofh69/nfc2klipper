@@ -157,7 +157,7 @@ class OpenPrintTagParser:
             IndexError,
         ):
             return None, None
-        tag_data = opt_record.regions["main"].read()
+        tag_data: Dict[str, Any] = opt_record.regions["main"].read()
         logger.info("Read OpenPrintTag, with records:")
         for k, v in tag_data.items():
             logger.info("  %s = %s", k, v)
